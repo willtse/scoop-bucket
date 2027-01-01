@@ -21,6 +21,27 @@
             "Bettbox"
         ]
     ],
+    "pre_uninstall": [
+        "$app_dir = (Split-Path $dir -Parent).TrimEnd('\\')",
+        "$svc_path = (Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\BettboxHelperService' -ErrorAction SilentlyContinue).ImagePath",
+        "if ($svc_path -and $svc_path.TrimStart('\"').StartsWith(\"$app_dir\\\", [System.StringComparison]::OrdinalIgnoreCase)) {",
+        "    if (is_admin) {",
+        "        Stop-Service -Name 'BettboxHelperService' -Force -ErrorAction SilentlyContinue",
+        "        sc.exe delete 'BettboxHelperService' | Out-Null",
+        "    } else {",
+        "        warn \"'BettboxHelperService' references '$svc_path' and may block scoop uninstall or cleanup.\"",
+        "        warn 'Run with administrator privileges: sc.exe stop BettboxHelperService; sc.exe delete BettboxHelperService'",
+        "    }",
+        "}"
+    ],
+    "post_uninstall": [
+        "if ($cmd -eq 'uninstall') {",
+        "    $app_dir = (Split-Path $dir -Parent).TrimEnd('\\')",
+        "    Get-ScheduledTask -TaskName 'Bettbox', 'Bettbox Portable' -ErrorAction SilentlyContinue | Where-Object {",
+        "        $_.Actions | Where-Object { $_.Execute -and $_.Execute.Trim('\"').StartsWith(\"$app_dir\\\", [System.StringComparison]::OrdinalIgnoreCase) }",
+        "    } | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue",
+        "}"
+    ],
     "checkver": "github",
     "autoupdate": {
         "architecture": {
