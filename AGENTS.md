@@ -14,9 +14,9 @@
 - `pwsh ./bin/checkurls.ps1`：校验清单中的下载地址是否可用。
 - `pwsh ./bin/checkhashes.ps1`：校验清单中的哈希值是否正确。
 - `pwsh ./bin/formatjson.ps1`：统一格式化 bucket 中的 JSON 文件。
-- `scoop install ./bucket/<app>.json`：本地安装并验证某个清单。
+- `scoop install .\bucket\<app>.json`：本地安装并验证某个清单（Windows 上需使用反斜杠路径或绝对路径，避免 Scoop 将 `./bucket/<app>.json` 解析为 `<bucket>/<app>`）。
 
-这些 `bin/` 脚本会调用本机 Scoop 安装目录中的官方脚本；如果未设置 `SCOOP_HOME`，脚本会通过 `scoop prefix scoop` 自动解析。需要传递官方脚本参数时，可直接追加在本地脚本命令之后。
+这些 `bin/` 脚本会调用本机 Scoop 安装目录中的官方脚本；如果未设置 `SCOOP_HOME`，脚本会通过 `scoop prefix scoop` 自动解析。需要传递官方脚本参数时，可直接追加在本地脚本命令之后；仅新增或修改单个清单时，建议追加 `<app>` 参数（如 `pwsh ./bin/formatjson.ps1 <app>`、`pwsh ./bin/checkurls.ps1 <app>`、`pwsh ./bin/checkhashes.ps1 <app>`），避免批量改动仓内历史清单或重复校验全部应用。
 
 ## 自动更新与上游同步
 
@@ -28,11 +28,11 @@
 
 遵循 `.editorconfig`：使用 UTF-8、CRLF 换行、四空格缩进、文件末尾保留换行，并移除行尾空格。YAML 文件使用两空格缩进。这里保留 CRLF 不是因为 JSON、YAML 或 PowerShell 无法使用 LF，而是因为仓库导入的 Scoop 官方测试会硬编码检查所有文本文件必须使用 CRLF；同时 `.gitattributes` 会将文本在 Git 索引中规范化为 LF，只在 Windows 工作区检出为 CRLF，因此不会让 GitHub Diff 保存为 CRLF。除非同时调整官方测试、`.editorconfig` 和 `.gitattributes`，否则不要单独把文件改为 LF。
 
-清单文件名应使用应用标识符，优先保持小写或沿用上游既有大小写，例如 `protoc.json` 或 `FlashPad.json`。清单 JSON 应保持 Scoop 常见字段顺序，优先包含 `version`、`description`、`homepage`、`license`、`architecture`、`url`、`hash`、`bin`、`shortcuts`、`checkver` 和 `autoupdate` 等适用字段。手动修改 JSON 后应运行格式化脚本，保持字段顺序和排版稳定。Markdown 遵循 `.markdownlint.json`，当前允许长行，并只允许不同父级下的重复标题。
+清单文件名应使用应用标识符，优先保持小写或沿用上游既有大小写，例如 `protoc.json` 或 `FlashPad.json`。清单 JSON 应保持 Scoop 常见字段顺序，优先包含 `version`、`description`、`homepage`、`license`、`architecture`、`url`、`hash`、`bin`、`shortcuts`、`checkver` 和 `autoupdate` 等适用字段。手动修改 JSON 后应运行格式化脚本（如 `pwsh ./bin/formatjson.ps1 <app>`），保持字段顺序和排版稳定，同时避免无意改动其他历史清单。Markdown 遵循 `.markdownlint.json`，当前允许长行，并只允许不同父级下的重复标题。
 
 ## 测试指南
 
-通过 `bin/test.ps1` 运行 Pester 测试；环境需要 PowerShell 5.1+、BuildHelpers 2.0.1、Pester 5.2.0，以及可用的 Scoop 安装。提交前应测试所有新增或变更的清单。对版本化应用，重点检查 `version`、`url`、`hash`、`bin`、`shortcuts`，以及适用的 `checkver` 或 `autoupdate` 字段。涉及下载地址或哈希变更时，运行 `checkurls.ps1` 和 `checkhashes.ps1`。优先使用 `scoop install ./bucket/<app>.json` 做本地安装验证，不要只依赖 CI。
+通过 `bin/test.ps1` 运行 Pester 测试；环境需要 PowerShell 5.1+、BuildHelpers 2.0.1、Pester 5.2.0，以及可用的 Scoop 安装。若本机缺少 `BuildHelpers` 或 `Pester` 模块，可先直接调用 Scoop 内置的 `$SCOOP_HOME\supporting\validator\bin\Scoop.Validator.dll` 对照 `$SCOOP_HOME\schema.json` 做 Schema 校验，并核对无 BOM、CRLF 换行、末尾换行与无行尾空格等文件规范。提交前应测试所有新增或变更的清单。对版本化应用，重点检查 `version`、`url`、`hash`、`bin`、`shortcuts`，以及适用的 `checkver` 或 `autoupdate` 字段。涉及下载地址或哈希变更时，运行 `checkurls.ps1` 和 `checkhashes.ps1`。优先使用 `scoop install .\bucket\<app>.json` 做本地安装验证，不要只依赖 CI。
 
 ## 提交与拉取请求规范
 
